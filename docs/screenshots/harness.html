@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentation screenshot harness</title>
+    <link rel="stylesheet" href="../../assets/popup-CSp5vi3c.css" />
+    <style>
+      html {
+        min-height: 100%;
+        background: #dedad5;
+      }
+
+      body {
+        box-shadow: 0 12px 32px rgb(44 36 31 / 22%);
+      }
+    </style>
+    <script>
+      const scenario = new URLSearchParams(location.search).get("scenario") ?? "setup";
+      const tagUrl =
+        "https://d.oracleinfinity.io/infy/acs/account/example-account-guid/js/example-tag-id/odc.js";
+      const pageUrl = "https://shop.example.test/products/demo-runner";
+      const pageTitle = "Example Shop — Demo Runner";
+
+      const preflight = {
+        kind: "ok",
+        topUrl: pageUrl,
+        title: pageTitle,
+        hostname: "shop.example.test",
+        exactSelectedPresent: scenario === "ready",
+        selectedHasMarker: scenario === "ready",
+        infinityUrls:
+          scenario === "conflict"
+            ? [
+                "https://d.oracleinfinity.io/infy/acs/account/example-account-guid/js/other-example-tag-id/odc.js",
+              ]
+            : scenario === "ready"
+              ? [tagUrl]
+              : [],
+        loaderCount: scenario === "setup" ? 0 : 1,
+        differentLoaderPresent: scenario === "conflict",
+        multipleLoaders: false,
+        markerPresent: scenario === "ready",
+        oraPresent: scenario !== "setup",
+      };
+
+      let session =
+        scenario === "ready"
+          ? {
+              tabId: 42,
+              tagUrl,
+              sessionMode: "same_origin",
+              outcome: "inserted_loaded",
+              detail: "Script inserted and loaded in the documentation preview.",
+              timestamp: Date.now(),
+              navigationPending: false,
+            }
+          : null;
+
+      const tabUpdateListeners = new Set();
+
+      window.chrome = {
+        action: {
+          async setBadgeBackgroundColor() {},
+          async setBadgeText() {},
+          async setTitle() {},
+        },
+        runtime: {
+          async sendMessage(message) {
+            if (message.type === "GET_TAB_SESSION") {
+              return { ok: true, state: session };
+            }
+            if (message.type === "RECONCILE_TAB") {
+              return { ok: true, state: session };
+            }
+            if (message.type === "INJECT_AND_ARM") {
+              return {
+                ok: true,
+                state: session,
+                result: {
+                  status: "inserted_loaded",
+                  inserted: true,
+                  loaded: true,
+                  detail: "Script inserted and loaded in the documentation preview.",
+                  initialView: "skipped_auto",
+                },
+              };
+            }
+            if (message.type === "QUEUE_SYNTHETIC_EVENT") {
+              return {
+                ok: true,
+                eventResult: {
+                  status: "dispatched",
+                  queued: true,
+                  detail: "Synthetic event invoked in the documentation preview.",
+                },
+              };
+            }
+            if (message.type === "CLEAR_TAB_INJECTED") {
+              session = null;
+              return { ok: true, state: null };
+            }
+            return { ok: false };
+          },
+        },
+        scripting: {
+          async executeScript() {
+            return [{ frameId: 0, result: preflight }];
+          },
+        },
+        storage: {
+          local: {
+            async get() {
+              return { savedCxTagUrl: tagUrl };
+            },
+            async set() {},
+          },
+        },
+        tabs: {
+          async query() {
+            return [{ id: 42, url: pageUrl, title: pageTitle }];
+          },
+          async reload() {},
+          onUpdated: {
+            addListener(listener) {
+              tabUpdateListeners.add(listener);
+            },
+            removeListener(listener) {
+              tabUpdateListeners.delete(listener);
+            },
+          },
+        },
+      };
+    </script>
+    <script type="module" src="../../assets/popup-CH3RzpKh.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

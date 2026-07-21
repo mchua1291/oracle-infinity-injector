@@ -1,0 +1,35 @@
+name: Release package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Create unpacked Chrome extension package and checksum
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG//\//-}"
+          archive="oracle-infinity-injector-${version}.zip"
+          mkdir -p release/package
+          cp manifest.json popup.html release/package/
+          cp -R assets background icons release/package/
+          (cd release/package && zip -r "../${archive}" .)
+          (cd release && sha256sum "${archive}" > "${archive}.sha256")
+      - name: Attach unpacked Chrome package and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "${{ github.event.release.tag_name }}"
+          release/*.zip release/*.sha256 --clobber

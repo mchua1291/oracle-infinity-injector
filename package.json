@@ -1,0 +1,15 @@
+{
+  "name": "oracle-infinity-injector",
+  "version": "0.3.2",
+  "private": true,
+  "description": "Local-first Chrome extension for authorized Oracle Infinity CX Tag injection and synthetic event demonstrations.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check:syntax": "node --check background/serviceWorker.js && node --check assets/schemas-54uyJUqj.js && node --check assets/popup-CH3RzpKh.js",
+    "check": "npm run check:syntax && npm test"
+  }
+}
